@@ -1511,12 +1511,16 @@ img {
 /* En pantallas táctiles (.is-translated, lo pone main.js) el track no tiene
    scroll propio: se mueve con translate3d y lo recorta .carousel__viewport.
    Con scroll, Safari (iPhone) se quedaba el gesto o se trababa al repintar.
-   Cada caso en su capa, ya pintado: al arrastrar no se repinta nada. */
+   Cada caso en su capa, ya pintado: al arrastrar no se repinta nada. Sin
+   selección de texto: en el iPhone, dejar el dedo quieto un momento antes de
+   arrastrar puede empezar a seleccionar y llevarse el gesto. */
 .carousel__track.is-translated {
   overflow: visible;
   scroll-snap-type: none;
   will-change: transform;
   -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .carousel__track.is-translated .carousel__slide {
   scroll-snap-align: none;

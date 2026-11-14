@@ -36,9 +36,8 @@ AOS.init({
    ============================================================ */
 (function pauseOffscreen() {
   if (!('IntersectionObserver' in window)) return;
-  /* cada caso del carrusel cuenta aparte: los que quedan a los lados, recortados
-     por su contenedor, tampoco se animan aunque la sección esté en pantalla */
-  const areas = document.querySelectorAll('body > section, main > section, body > footer, .carousel__slide');
+  /* los casos del carrusel los pausa el propio carrusel (initCarousel) */
+  const areas = document.querySelectorAll('body > section, main > section, body > footer');
   const io = new IntersectionObserver(
     (entries) => {
       entries.forEach(({ target, isIntersecting }) => {
@@ -367,7 +366,8 @@ function initCarousel(root) {
       : Math.max(0, Math.min(total - 1, logical));
     if (target === currentIndex() && Math.abs(getScroll() % step()) < 1) {
       aim = null;
-      track.classList.remove('no-snap');
+      snapOn();
+      setLive();
       return;
     }
 
@@ -411,7 +411,7 @@ function initCarousel(root) {
     const from = getScroll();
     const to = pos * step();
     const steps = Math.max(1, Math.round(Math.abs(to - from) / step()));
-    track.classList.add('no-snap');
+    snapOff();
     const start = performance.now();
     const ms = 260 + (steps - 1) * 150;
     const frame = (now) => {
@@ -422,8 +422,9 @@ function initCarousel(root) {
       } else {
         frameRaf = null;
         aim = null;
-        track.classList.remove('no-snap');
+        snapOn();
         sync();
+        setLive();
       }
     };
     frameRaf = requestAnimationFrame(frame);
@@ -447,6 +448,34 @@ function initCarousel(root) {
     }
   };
 
+  /* El snap del CSS solo sirve con scroll; con translate3d no hay nada que
+     cambiar, y así un gesto no toca las clases del track */
+  const snapOff = () => {
+    if (!translated) track.classList.add('no-snap');
+  };
+  const snapOn = () => {
+    if (!translated) track.classList.remove('no-snap');
+  };
+
+  /* Solo se anima el caso del centro (.is-offscreen pausa los demás, como en
+     pauseOffscreen) y solo se cambia con el carrusel parado: a medio gesto,
+     quitar la clase obligaba a recalcular los estilos de todo el caso que
+     entraba y a repintarlo, justo mientras se arrastraba. */
+  let live = null;
+  const setLive = () => {
+    const i = currentIndex();
+    if (i === live) return;
+    live = i;
+    slides.forEach((slide, k) => {
+      slide.classList.toggle('is-offscreen', k !== i);
+      slide.querySelectorAll('svg').forEach((svg) => {
+        if (!svg.querySelector('animate, animateMotion, animateTransform')) return;
+        if (svg.closest('.is-offscreen')) svg.pauseAnimations();
+        else svg.unpauseAnimations();
+      });
+    });
+  };
+
   prevBtn.addEventListener('click', () => goTo(currentIndex() - 1));
   nextBtn.addEventListener('click', () => goTo(currentIndex() + 1));
 
@@ -464,7 +493,8 @@ function initCarousel(root) {
 
   /* Arrastre propio con ratón y con dedo (el CSS deja al navegador solo el
      scroll vertical: touch-action: pan-y). Con el dedo se encadenan gestos sin
-     esperar a que pare nada. */
+     esperar a que pare nada. El ratón va por eventos de puntero y el dedo por
+     eventos táctiles (ver más abajo); los dos llaman a begin, move y end. */
   let isDown = false;
   let activeId = null;
   let pointerType = 'mouse';
@@ -490,20 +520,22 @@ function initCarousel(root) {
     return -(last.x - first.x) / (last.t - first.t);
   };
 
-  /* Hacia dónde va el dedo: se decide una vez por gesto. En vertical es scroll
-     de la página y el carrusel no se mueve; en horizontal es todo del carrusel
-     (ver touchmove más abajo). */
-  const lockAxis = (x, y, min) => {
+  /* Hacia dónde va el dedo: se decide una vez por gesto, cuando se ha movido
+     AXIS_PX (como Swiper). En vertical es scroll de la página y el carrusel no
+     se mueve; en horizontal es todo del carrusel (ver touchmove más abajo).
+     Antes el touchmove decidía con 1 px: el primer temblor del dedo, que en un
+     iPhone suele ir algo en vertical, dejaba el gesto entero sin arrastrar. */
+  const AXIS_PX = 6;
+  const lockAxis = (x, y) => {
     if (!axis) {
       const dx = Math.abs(x - startX);
       const dy = Math.abs(y - startY);
-      if (dx + dy >= min) axis = dx >= dy ? 'x' : 'y';
+      if (dx * dx + dy * dy >= AXIS_PX * AXIS_PX) axis = dx >= dy ? 'x' : 'y';
     }
     return axis;
   };
 
-  const onDown = (e) => {
-    if ((e.button !== undefined && e.button !== 0) || e.isPrimary === false) return;
+  const begin = (x, y, type, id) => {
     /* Si se toca mientras se desliza hacia un caso, se parte de ese caso: así
        varios gestos rápidos seguidos avanzan uno cada uno (antes se partía de
        la posición a medio camino y uno de ellos se perdía) */
@@ -511,33 +543,33 @@ function initCarousel(root) {
     aim = null;
     stopFrame();
     isDown = true;
-    activeId = e.pointerId;
-    pointerType = e.pointerType;
+    activeId = id;
+    pointerType = type;
     dragged = false;
     vel = 0;
     axis = null;
-    startX = lastX = e.clientX;
-    startY = e.clientY;
+    startX = lastX = x;
+    startY = y;
     lastT = performance.now();
     samples = [{ t: lastT, x: startX }];
     startScroll = getScroll();
     startIndex = resumeTo !== null ? resumeTo : currentIndex();
-    track.classList.add('no-snap');
+    snapOff();
     /* con el dedo, la card no se encoge hasta que de verdad se arrastra
-       (un toque o un scroll vertical no deben hacerla parpadear) */
-    if (pointerType !== 'touch') track.classList.add('dragging');
+       (un toque o un scroll vertical no deben hacerla parpadear); en táctiles
+       .dragging no aporta nada y cambiarla recalculaba todo el carrusel */
+    if (!translated && pointerType !== 'touch') track.classList.add('dragging');
   };
 
-  const onMove = (e) => {
-    if (!isDown || e.pointerId !== activeId) return;
+  const move = (x, y) => {
     const now = performance.now();
-    lastX = e.clientX;
+    lastX = x;
     lastT = now;
     samples.push({ t: now, x: lastX });
     while (samples.length > 2 && now - samples[0].t > 100) samples.shift();
     if (!dragged) {
       if (pointerType === 'touch') {
-        const direction = lockAxis(e.clientX, e.clientY, 6);
+        const direction = lockAxis(x, y);
         if (direction === 'y') {
           isDown = false;
           settle(true);
@@ -545,11 +577,10 @@ function initCarousel(root) {
         }
         if (!direction) return;
       }
-      if (Math.abs(e.clientX - startX) <= 5) return;
+      if (Math.abs(x - startX) <= 5) return;
       dragged = true;
-      track.classList.add('dragging');
+      if (!translated) track.classList.add('dragging');
     }
-    const x = e.clientX;
     if (translated) {
       setScroll(startScroll - (x - startX));
       return;
@@ -575,7 +606,7 @@ function initCarousel(root) {
     if (!dragged) {
       /* un toque a medio deslizamiento no lo deja a medias: termina el viaje */
       if (resumeTo !== null) goTo(resumeTo);
-      else track.classList.remove('no-snap');
+      else snapOn();
       return;
     }
     vel = velocity();
@@ -635,32 +666,80 @@ function initCarousel(root) {
     }
   };
 
+  /* x es null si el final no trae una posición fiable (cancelado) */
+  const end = (x, cancelled) => {
+    isDown = false;
+    if (x !== null) lastX = x;
+    if (!translated) track.classList.remove('dragging');
+    settle(cancelled);
+  };
+
+  /* Ratón (y lápiz) por eventos de puntero. El dedo no: medido en un iPhone
+     13, Safari cortaba con pointercancel uno de cada tres arrastres
+     horizontales a mitad (con pan-y se quedaba el gesto para el scroll de la
+     página y sus touchmove ya no se podían cancelar), mientras los eventos
+     táctiles seguían llegando hasta levantar el dedo. */
+  const touchFinger = 'ontouchstart' in window;
+  const onDown = (e) => {
+    if ((e.button !== undefined && e.button !== 0) || e.isPrimary === false) return;
+    if (e.pointerType === 'touch' && touchFinger) return;
+    begin(e.clientX, e.clientY, e.pointerType, e.pointerId);
+  };
+  const onMove = (e) => {
+    if (isDown && e.pointerId === activeId) move(e.clientX, e.clientY);
+  };
   const onUp = (e) => {
     if (!isDown || e.pointerId !== activeId) return;
-    isDown = false;
-    /* pointercancel no trae una posición fiable */
-    if (e.type === 'pointerup') lastX = e.clientX;
-    track.classList.remove('dragging');
-    settle(e.type === 'pointercancel');
+    end(e.type === 'pointerup' ? e.clientX : null, e.type === 'pointercancel');
   };
 
   track.addEventListener('pointerdown', onDown);
   window.addEventListener('pointermove', onMove);
   window.addEventListener('pointerup', onUp);
   window.addEventListener('pointercancel', onUp);
-  /* Safari decide con el primer touchmove si el gesto es scroll de la página y,
-     aunque el dedo vaya en diagonal, con pan-y se lo podía quedar a medio arrastre
-     (pointercancel: el caso se paraba en seco). Cancelar el touchmove horizontal
-     se lo impide. */
-  track.addEventListener(
-    'touchmove',
-    (e) => {
-      if (!isDown || pointerType !== 'touch' || e.touches.length > 1) return;
-      const touch = e.touches[0];
-      if (lockAxis(touch.clientX, touch.clientY, 1) === 'x' && e.cancelable) e.preventDefault();
-    },
-    { passive: false }
-  );
+
+  /* El dedo, por eventos táctiles. El identificador lleva una «t» para no
+     confundirlo nunca con el de un puntero. En cuanto el gesto es horizontal
+     se cancela el touchmove (si Safari aún lo deja) para que la página no se
+     mueva; si ya no lo deja, el carrusel sigue al dedo igualmente. Con un
+     segundo dedo (pellizco para ampliar) se suelta el arrastre. */
+  if (touchFinger) {
+    const ours = (e) => [...e.changedTouches].find((touch) => `t${touch.identifier}` === activeId);
+    track.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length > 1) {
+          if (isDown && pointerType === 'touch') end(null, true);
+          return;
+        }
+        const touch = e.changedTouches[0];
+        begin(touch.clientX, touch.clientY, 'touch', `t${touch.identifier}`);
+      },
+      { passive: true }
+    );
+    track.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!isDown || pointerType !== 'touch') return;
+        if (e.touches.length > 1) {
+          end(null, true);
+          return;
+        }
+        const touch = ours(e);
+        if (!touch) return;
+        move(touch.clientX, touch.clientY);
+        if (axis === 'x' && e.cancelable) e.preventDefault();
+      },
+      { passive: false }
+    );
+    const onTouchEnd = (e) => {
+      if (!isDown || pointerType !== 'touch') return;
+      const touch = ours(e);
+      if (touch) end(touch.clientX, e.type === 'touchcancel');
+    };
+    track.addEventListener('touchend', onTouchEnd);
+    track.addEventListener('touchcancel', onTouchEnd);
+  }
   track.addEventListener(
     'click',
     (e) => {
@@ -684,6 +763,7 @@ function initCarousel(root) {
       const pos = Math.round(track.scrollLeft / step());
       if (pos <= 0) rotateBack();
       else if (pos >= total - 1) rotateForward();
+      setLive();
     };
     track.addEventListener('scroll', () => {
       clearTimeout(settleTimer);
@@ -757,6 +837,7 @@ function initCarousel(root) {
   else if (wrap) rotateBack();
 
   sync();
+  setLive();
 
   /* No avanza solo: la primera vez que el carrusel entra en pantalla, la
      flecha de «siguiente» da un pequeño empujón para avisar de que hay más
