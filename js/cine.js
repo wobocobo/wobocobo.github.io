@@ -9,15 +9,15 @@
    mi nota frente a la de FilmAffinity). Gira al pasar el ratón, con
    el foco de teclado y, en pantallas táctiles, al tocarla.
 
-   Los pósters se piden por images.weserv.nl porque el hotlink a
-   pics.filmaffinity.com da 403; si el proxy falla, se reintenta con
-   la URL original (data-fallback).
+   Las carátulas son de TMDB, que deja enseñarlas con su logo y su aviso
+   (al final de cine.html). Las pone en los datos
+   scripts/cine-posters/posters.py; si falta alguna, en su sitio va una
+   cubierta con el título.
    ============================================================ */
 (function cine() {
   const catalogEl = document.getElementById('catalog');
   if (!catalogEl) return;
 
-  const IMAGE_PROXY = 'https://images.weserv.nl/?url=';
   const PAGE = 48;
   const MOSAIC_TILES = 28;
 
@@ -32,21 +32,6 @@
   const dateFmt = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
   const decimal = (n) => n.toFixed(1).replace('.', ',');
 
-  function posterUrl(src, width) {
-    if (!src) return '';
-    if (!/^https?:\/\//i.test(src)) return src;
-    const bare = src.replace(/^https?:\/\//i, '');
-    if (!/^pics\.filmaffinity\.com\//i.test(bare)) return src;
-    return IMAGE_PROXY + bare + '&w=' + width + '&q=80&output=jpg';
-  }
-
-  document.addEventListener('error', e => {
-    const img = e.target;
-    if (!img || img.tagName !== 'IMG' || !img.dataset.fallback || img.dataset.fallbackUsed) return;
-    img.dataset.fallbackUsed = '1';
-    img.src = img.dataset.fallback;
-  }, true);
-
   /* Elemento con clase y texto, para montar las entradas sin innerHTML */
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -55,13 +40,24 @@
     return node;
   }
 
-  function posterImg(movie, width) {
+  /* TMDB sirve cada carátula en varios anchos; los datos llevan el de 342 px */
+  function posterImg(src, size = 'w342') {
     const img = el('img');
-    img.src = posterUrl(movie.poster, width);
-    img.dataset.fallback = movie.poster;
+    img.src = src.replace('/t/p/w342/', `/t/p/${size}/`);
     img.alt = '';
     img.loading = 'lazy';
     img.decoding = 'async';
+    return img;
+  }
+
+  /* Carátula de una entrada o, si no hay o no carga, la cubierta con el título */
+  function cover(movie) {
+    const blank = el('div', 'ticket__blank');
+    blank.append(el('span', '', 'Sin carátula'), el('strong', '', movie.title), el('span', '', movie.year ? String(movie.year) : ''));
+    blank.setAttribute('aria-hidden', 'true');
+    if (!movie.poster) return blank;
+    const img = posterImg(movie.poster);
+    img.addEventListener('error', () => img.replaceWith(blank), { once: true });
     return img;
   }
 
@@ -90,7 +86,7 @@
 
     /* Delante: póster con mi nota; el botón cubre la cara y la gira */
     const front = el('div', 'ticket__face ticket__front');
-    front.appendChild(posterImg(movie, 320));
+    front.appendChild(cover(movie));
     const badge = rateDisc('ticket__rating', movie.rating);
     badge.setAttribute('aria-hidden', 'true');
     front.appendChild(badge);
@@ -173,7 +169,7 @@
     if (!mosaic) return;
     const pool = movies.filter(m => m.poster).slice(0, MOSAIC_TILES);
     for (let i = 0; i < MOSAIC_TILES && pool.length; i++) {
-      const img = posterImg(pool[i % pool.length], 200);
+      const img = posterImg(pool[i % pool.length].poster, 'w185');
       img.addEventListener('load', () => img.classList.add('is-loaded'));
       mosaic.appendChild(img);
     }
@@ -498,7 +494,11 @@
 
         if (list.posters && list.posters.length) {
           const posters = el('div', 'list-card__posters');
-          list.posters.forEach(src => posters.appendChild(posterImg({ poster: src }, 300)));
+          list.posters.forEach(src => {
+            const img = posterImg(src);
+            img.addEventListener('error', () => img.remove(), { once: true });
+            posters.appendChild(img);
+          });
           card.appendChild(posters);
         }
         const info = el('div', 'list-card__info');

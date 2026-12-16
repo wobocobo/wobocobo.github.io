@@ -3058,6 +3058,28 @@ a.client-strip__item:hover {
   object-fit: contain;
 }
 
+/* Aviso que pide TMDB por usar sus carátulas. Su logo, sobre su azul oscuro */
+.cine-credits {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: clamp(1.75rem, 3vw, 2.5rem) 0 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.cine-credits__logo {
+  flex: none;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: #0d253f;
+}
+.cine-credits__logo img {
+  display: block;
+  width: 92px;
+  height: 12px;
+}
+
 /* Rejilla de entradas: unas 6 por fila en escritorio, 2 en móvil */
 .ticket-grid {
   display: grid;
@@ -3121,6 +3143,30 @@ a.client-strip__item:hover {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+/* Cubierta para la película sin carátula (o si TMDB no responde): el título,
+   en azul noche como el resto de objetos, igual en los dos temas */
+.ticket__blank {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.6rem;
+  height: 100%;
+  padding: 1rem;
+  background: linear-gradient(160deg, #1b3566, #0a1226 70%);
+  color: #b9c6e2;
+  font-size: 0.72rem;
+  text-align: center;
+}
+.ticket__blank strong {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #fff;
+  font-family: var(--font-head);
+  font-size: 1.05rem;
+  line-height: 1.25;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
 }
 /* Colores de las notas: semáforo del rojo del 1 al verde del 8, el 9 dorado
    con halo y el 10 holográfico, con un halo que late y los colores girando.
