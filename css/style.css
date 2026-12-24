@@ -1899,6 +1899,155 @@ a.case-frame__url:hover {
   }
 }
 
+/* Caso de la web de Z-Bombilla: recorrido hecho solo con capturas y CSS. La
+   captura larga (__page) baja por detrás de la cabecera fija (__header);
+   encima se funde una captura del menú de categorías (__menu, ya con el fondo
+   atenuado) y un cursor lo abre y lo cierra. Todo comparte el mismo ciclo
+   (--tour) para no desincronizarse: los porcentajes de los keyframes son el
+   guion. Posiciones medidas en las capturas (1280×640, la larga de
+   1280×2400). */
+.site-tour {
+  --tour: 16s;
+  position: relative;
+  overflow: hidden;
+}
+.site-tour img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.site-tour__page {
+  animation: tour-scroll var(--tour) ease-in-out infinite;
+}
+.site-tour__header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 17.03%;
+  overflow: hidden;
+}
+.site-tour__menu {
+  opacity: 0;
+  animation: tour-menu var(--tour) linear infinite;
+}
+/* Capa del tamaño de la vista: así los % del translate son de la captura */
+.site-tour__cursor {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  animation: tour-cursor var(--tour) ease-in-out infinite;
+}
+/* Los márgenes dejan la punta de la flecha justo en el punto */
+.site-tour__cursor svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3.4%;
+  min-width: 14px;
+  height: auto;
+  margin: -0.28% 0 0 -0.57%;
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
+  transform-origin: 16% 8%;
+  animation: tour-click var(--tour) linear infinite;
+}
+@keyframes tour-scroll {
+  0%,
+  56% {
+    transform: translateY(0);
+  }
+  62%,
+  68% {
+    transform: translateY(-17.1%);
+  }
+  74%,
+  80% {
+    transform: translateY(-55.4%);
+  }
+  86%,
+  92% {
+    transform: translateY(-71.4%);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+/* Portada → «Categorías» → dos fotos del menú → la ✕ */
+@keyframes tour-cursor {
+  0% {
+    opacity: 0;
+    transform: translate(62%, 72%);
+  }
+  3% {
+    opacity: 1;
+    transform: translate(62%, 72%);
+  }
+  13%,
+  20% {
+    transform: translate(8.2%, 13.5%);
+  }
+  27%,
+  31% {
+    transform: translate(33.7%, 33.4%);
+  }
+  38%,
+  42% {
+    transform: translate(45.7%, 56%);
+  }
+  49%,
+  53% {
+    opacity: 1;
+    transform: translate(97.2%, 21.8%);
+  }
+  57%,
+  100% {
+    opacity: 0;
+    transform: translate(97.2%, 21.8%);
+  }
+}
+@keyframes tour-click {
+  0%,
+  13.5%,
+  16.5%,
+  49.5%,
+  52.5%,
+  100% {
+    transform: scale(1);
+  }
+  15%,
+  51% {
+    transform: scale(0.75);
+  }
+}
+@keyframes tour-menu {
+  0%,
+  16% {
+    opacity: 0;
+  }
+  17.5%,
+  52% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+/* Sin movimiento se queda la portada */
+@media (prefers-reduced-motion: reduce) {
+  .site-tour__page,
+  .site-tour__menu,
+  .site-tour__cursor,
+  .site-tour__cursor svg {
+    animation: none;
+  }
+}
+
 /* Caso de validación: no hay captura que enseñar, así que el marco lleva un
    panel hecho en HTML/CSS. Las medidas van en cqw (ancho del marco) para que
    escale entero, como una captura más. */

@@ -489,7 +489,81 @@
                             role="region"
                             aria-label="Casos de trabajo"
                         >
-                            <!-- CASO 1 -->
+                            <!-- CASO 1: la nueva web de Z-Bombilla, con un recorrido
+                                 (portada, menú de categorías y bajada por la página)
+                                 hecho solo con capturas y CSS (.site-tour) -->
+                            <div class="carousel__slide">
+                                <article class="case-card">
+                                    <div class="case-frame">
+                                        <div class="case-frame__bar">
+                                            <span class="case-frame__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                                            <a class="case-frame__url" href="https://z-bombilla.com" target="_blank" rel="noopener">z-bombilla.com</a>
+                                        </div>
+                                        <div
+                                            class="case-frame__view site-tour"
+                                            role="img"
+                                            aria-label="Recorrido por la nueva web de Z-Bombilla: portada, menú de categorías y productos"
+                                        >
+                                            <img
+                                                class="site-tour__page"
+                                                src="assets/img/cases/zbombilla/portada.jpg"
+                                                alt=""
+                                                width="1600"
+                                                height="3000"
+                                                loading="lazy"
+                                                decoding="async"
+                                            />
+                                            <!-- La misma captura recortada: la cabecera no se va al bajar -->
+                                            <span class="site-tour__header">
+                                                <img
+                                                    src="assets/img/cases/zbombilla/portada.jpg"
+                                                    alt=""
+                                                    width="1600"
+                                                    height="3000"
+                                                    loading="lazy"
+                                                    decoding="async"
+                                                />
+                                            </span>
+                                            <img
+                                                class="site-tour__menu"
+                                                src="assets/img/cases/zbombilla/menu-sonido.jpg"
+                                                alt=""
+                                                width="1600"
+                                                height="800"
+                                                loading="lazy"
+                                                decoding="async"
+                                            />
+                                            <span class="site-tour__cursor">
+                                                <svg viewBox="0 0 24 24"><path d="M4 2l16 11h-7.2l4 8-3.2 1.5-4-8.2L4 19z" fill="#fff" stroke="#111" stroke-width="1.5" stroke-linejoin="round"></path></svg>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="case-body">
+                                        <div class="case-header">
+                                            <div class="case-tag">E-commerce · PrestaShop · IA aplicada</div>
+                                            <div class="case-company">Z-Bombilla</div>
+                                        </div>
+                                        <h3 class="case-title">Nueva web de Z-Bombilla</h3>
+                                        <p class="case-desc">
+                                            Rediseño integral de la tienda online de sonido,
+                                            iluminación e instrumentos musicales.
+                                        </p>
+                                        <p class="case-tech">
+                                            <b>Proceso:</b> IA aplicada a la renovación y despliegue
+                                            automatizado con Git.
+                                        </p>
+                                        <a
+                                            href="https://z-bombilla.com"
+                                            target="_blank"
+                                            rel="noopener"
+                                            class="btn btn--subtle btn--sm case-doc"
+                                            >Visitar z-bombilla.com ↗</a
+                                        >
+                                    </div>
+                                </article>
+                            </div>
+
+                            <!-- CASO 2 -->
                             <div class="carousel__slide">
                                 <article class="case-card">
                                     <!-- Pestañas: main.js cambia la captura y la URL de la barra -->
@@ -594,7 +668,7 @@
                                 </article>
                             </div>
 
-                            <!-- CASO 2: tienda online de Sanjoma (captura de su portada) -->
+                            <!-- CASO 3: tienda online de Sanjoma (captura de su portada) -->
                             <div class="carousel__slide">
                                 <article class="case-card">
                                     <div class="case-frame">
@@ -636,7 +710,7 @@
                                 </article>
                             </div>
 
-                            <!-- CASO 3: Shipping en el centro y los paquetes viajando
+                            <!-- CASO 4: Shipping en el centro y los paquetes viajando
                                  por la API hasta cada transportista (y vuelta) -->
                             <div class="carousel__slide">
                                 <article class="case-card">
@@ -705,7 +779,7 @@
                                 </article>
                             </div>
 
-                            <!-- CASO 4: sin captura; panel de validación en HTML/CSS -->
+                            <!-- CASO 5: sin captura; panel de validación en HTML/CSS -->
                             <div class="carousel__slide">
                                 <article class="case-card">
                                     <div class="case-frame">
@@ -782,7 +856,7 @@
                                 </article>
                             </div>
 
-                            <!-- CASO 5: catálogo automático. Arriba la cadena (el producto
+                            <!-- CASO 6: catálogo automático. Arriba la cadena (el producto
                                  avanza paso a paso) y debajo la consola, que escribe una
                                  línea cada vez que llega a uno -->
                             <div class="carousel__slide">
@@ -845,7 +919,7 @@
                                 </article>
                             </div>
 
-                            <!-- CASO 6: vista previa del informe (páginas sueltas en
+                            <!-- CASO 7: vista previa del informe (páginas sueltas en
                                  imagen, no el PDF); al pasar por encima se abren -->
                             <div class="carousel__slide">
                                 <article class="case-card">
@@ -892,7 +966,7 @@
                                 </article>
                             </div>
 
-                            <!-- CASO 7: la tira de clientes de debajo cambia la captura
+                            <!-- CASO 8: la tira de clientes de debajo cambia la captura
                                  y la URL del marco (main.js, [data-frame-clients]). Los
                                  clientes sin captura son enlaces a su web (pestaña nueva). -->
                             <div class="carousel__slide">
