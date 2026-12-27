@@ -3949,6 +3949,439 @@ a.client-strip__item:hover {
   }
 }
 
+/* Juego «Adivina la peli»: ventana con la cartelera a un lado y los títulos al
+   otro; en móvil, a pantalla completa y con los títulos de dos en dos. La
+   carátula (--poster-h) ocupa el alto que quede, para que quepa todo sin
+   scroll. El marco (chapa roja, ribete dorado, letrero y bombillas) es un
+   objeto: igual en los dos temas. */
+.quiz {
+  --poster-h: clamp(230px, 100dvh - 260px, 390px);
+  --ok: #2f8a46;
+  --ko: #b02a1f;
+
+  width: min(800px, 100vw - 2rem);
+  max-height: calc(100dvh - 1.5rem);
+  margin: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: manipulation;
+  border: 1px solid var(--border-mid);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text-body);
+  box-shadow: 0 30px 80px rgb(0 0 0 / 0.5);
+}
+.quiz[open] {
+  animation:
+    quiz-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    quiz-guard 0.5s;
+}
+.quiz::backdrop {
+  /* así la rueda sobre el fondo no mueve la página de detrás */
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(5 8 15 / 0.75);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+@keyframes quiz-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+}
+/* Al abrirse ignora el ratón medio segundo: si se hizo doble clic en el botón,
+   el segundo clic contestaría o cerraría la ventana */
+@keyframes quiz-guard {
+  from,
+  to {
+    pointer-events: none;
+  }
+}
+/* Lo de detrás se para: desenfocarlo en movimiento gasta de más */
+html:has(.quiz[open]) .page-hero *,
+html:has(.quiz[open]) .page-hero *::after {
+  animation-play-state: paused;
+}
+.quiz__inner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem clamp(1.25rem, 3vw, 2rem);
+  padding: 1rem 1.25rem 1.25rem;
+}
+.quiz__head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+}
+.quiz__title {
+  margin: 0 auto 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.quiz__score {
+  display: flex;
+  gap: 1rem;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  line-height: 1;
+}
+.quiz__score b {
+  margin-left: 0.15rem;
+  color: var(--text);
+  font-family: var(--font-head);
+  font-size: 1.1rem;
+}
+.quiz__close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border-mid);
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
+}
+.quiz__close:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.quiz__close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.quiz__frame,
+.quiz-cta__board {
+  position: relative;
+  padding: 24px;
+  border-radius: 14px;
+  background:
+    radial-gradient(110% 45% at 50% 0%, rgb(255 255 255 / 0.16), transparent 70%),
+    linear-gradient(165deg, #a8302c, #741b19 50%, #4d1010);
+  box-shadow:
+    inset 0 0 0 2px #e8b45c,
+    inset 0 0 0 3px rgb(0 0 0 / 0.35),
+    0 14px 34px rgb(0 0 0 / 0.4);
+}
+/* El letrero: pregunta y, al contestar, pasa a anunciar la película */
+.quiz__sign,
+.quiz-cta__sign {
+  display: grid;
+  place-content: center;
+  width: calc(var(--poster-h) / 1.5);
+  height: 50px;
+  margin: 0 0 8px;
+  padding: 0 0.5rem;
+  overflow: hidden;
+  border-radius: 4px;
+  background: linear-gradient(#fffaf0, #f3e6cf);
+  box-shadow:
+    inset 0 0 0 2px #2a1d12,
+    0 0 20px rgb(255 224 160 / 0.35);
+  color: #2a1d12;
+  font-family: var(--font-head);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  text-align: center;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.quiz__sign.is-long {
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+}
+.quiz__screen {
+  position: relative;
+}
+.quiz__poster,
+.quiz-cta__poster {
+  display: block;
+  width: calc(var(--poster-h) / 1.5);
+  height: var(--poster-h);
+  border-radius: 4px;
+  background: #0a0f1e;
+  image-rendering: pixelated;
+}
+.quiz__poster.is-sharp {
+  image-rendering: auto;
+}
+.quiz__rate {
+  --disc: 40px;
+  --rate-lift: 0 4px 12px rgb(0 0 0 / 0.45);
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-size: 1.1rem;
+}
+
+/* Bombillas: el cristal apagado y, encima, la luz, que corre por el marco de
+   tres en tres. Verdes las de la racha; al contestar, todas del color del
+   resultado. */
+.quiz__bulbs {
+  position: absolute;
+  inset: 12px;
+  pointer-events: none;
+}
+.quiz__bulb {
+  --bulb: #ffd27a;
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #c98f4e, #5e3417);
+  transform: translate(-50%, -50%);
+}
+.quiz__bulb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fff, var(--bulb) 65%);
+  box-shadow: 0 0 9px 2px color-mix(in srgb, var(--bulb) 70%, transparent);
+  animation: quiz-chase var(--beat, 1.8s) linear calc(var(--beat, 1.8s) * (var(--i) / 3 - 20)) infinite;
+}
+@keyframes quiz-chase {
+  0%,
+  30%,
+  100% {
+    opacity: 1;
+  }
+  45%,
+  85% {
+    opacity: 0.12;
+  }
+}
+.quiz__bulb.is-on {
+  --bulb: #5fe08a;
+}
+.quiz__bulb.is-on::after {
+  animation: none;
+}
+.is-hit .quiz__bulb {
+  --bulb: #5fe08a;
+}
+/* Al acertar parpadean alternas; al fallar, todas a la vez y se quedan rojas */
+.is-hit .quiz__bulb::after {
+  animation: quiz-blink 0.7s ease-in-out calc(var(--i) * -0.35s) infinite;
+}
+.is-miss .quiz__bulb {
+  --bulb: #ff5a4a;
+}
+.is-miss .quiz__bulb::after {
+  animation: quiz-blink 0.3s steps(1) 3;
+}
+@keyframes quiz-blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+.quiz__play {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+.quiz__options {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  gap: 0.7rem;
+}
+/* Recibe el foco al salir cada carátula (así Intro no contesta sin querer) */
+.quiz__options:focus {
+  outline: none;
+}
+.quiz__option {
+  position: relative;
+  min-height: 60px;
+  padding: 0.7rem 3.2rem 0.7rem 1.1rem;
+  border: 1px solid var(--border-mid);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    transform 0.2s;
+}
+@media (hover: hover) {
+  .quiz__option:hover:enabled {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface-2));
+    transform: translateX(4px);
+  }
+}
+.quiz__option:disabled {
+  color: var(--text-faint);
+  cursor: default;
+}
+.quiz__option.is-right,
+.quiz__option.is-wrong {
+  border-color: var(--mark);
+  background: color-mix(in srgb, var(--mark) 22%, var(--surface-2));
+  color: var(--text);
+}
+.quiz__option.is-right {
+  --mark: var(--ok);
+}
+.quiz__option.is-wrong {
+  --mark: var(--ko);
+}
+.quiz__option.is-right::after,
+.quiz__option.is-wrong::after {
+  content: '✓';
+  position: absolute;
+  top: calc(50% - 12px);
+  right: 1rem;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--mark);
+  color: #fff;
+  font-size: 0.8rem;
+  line-height: 1;
+}
+.quiz__option.is-wrong::after {
+  content: '✕';
+}
+.quiz__result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 48px;
+}
+.quiz__message {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.quiz__result .btn {
+  flex: none;
+  visibility: hidden;
+}
+.quiz__result .btn.is-shown {
+  visibility: visible;
+}
+
+/* Pantallas bajas: sin letrero, que la carátula necesita ese alto */
+@media (max-height: 600px) {
+  .quiz__sign {
+    display: none;
+  }
+}
+/* Móvil: a pantalla completa */
+@media (max-width: 700px), (max-height: 500px) {
+  html:has(.quiz[open]) {
+    overflow: hidden;
+  }
+  .quiz {
+    --poster-h: clamp(150px, 100dvh - 140px, 390px);
+
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+  .quiz__inner {
+    gap: 0.75rem 1.25rem;
+    padding: 0.6rem 1rem 1rem;
+  }
+  .quiz__head {
+    gap: 0.8rem;
+  }
+  .quiz__title {
+    font-size: 1.1rem;
+  }
+  .quiz__score {
+    gap: 0.7rem;
+    font-size: 0.8rem;
+  }
+  .quiz__frame {
+    padding: 20px;
+  }
+  .quiz__bulbs {
+    inset: 10px;
+  }
+  .quiz__sign {
+    height: 42px;
+    font-size: 0.86rem;
+  }
+  .quiz__sign.is-long {
+    font-size: 0.64rem;
+  }
+  .quiz__play {
+    gap: 0.6rem;
+  }
+  .quiz__options {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+  }
+  .quiz__option {
+    min-height: 62px;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.86rem;
+  }
+  .quiz__option.is-right::after,
+  .quiz__option.is-wrong::after {
+    top: -7px;
+    right: -7px;
+  }
+}
+/* En vertical, la cartelera encima: mide el hueco que dejan los títulos */
+@media (max-width: 700px) and (orientation: portrait) {
+  .quiz__inner {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(200px, 1fr) auto;
+    height: 100%;
+  }
+  .quiz__stage {
+    display: grid;
+    place-items: center;
+    container-type: size;
+  }
+  .quiz__frame {
+    --around: 90px;
+    --poster-h: min(100cqh - var(--around), (100cqw - 40px) * 1.5);
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) and (max-height: 600px) {
+  .quiz__frame {
+    --around: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quiz[open] {
+    animation: quiz-guard 0.5s;
+  }
+  .quiz .quiz__bulb::after {
+    animation: none;
+  }
+}
+
 /* Listas de FilmAffinity */
 .lists-grid {
   display: grid;
@@ -4025,6 +4458,8 @@ a.client-strip__item:hover {
 .page-hero {
   position: relative;
   overflow: hidden;
+  /* con hidden, al llegar con el tabulador a sus botones se movía por dentro */
+  overflow: clip;
   isolation: isolate;
   padding-block: clamp(3rem, 7vw, 5.5rem) clamp(2.5rem, 5vw, 4rem);
   border-bottom: 1px solid var(--border);
@@ -4141,6 +4576,196 @@ a.client-strip__item:hover {
 }
 .page-hero__shuffle:hover svg {
   transform: rotate(180deg);
+}
+
+/* Cine: el botón que abre «Adivina la peli» es la cartelera del juego en
+   pequeño, con la carátula que toca (la va cambiando cine.js). En PC cuelga de
+   dos cables a la derecha del texto y se mece; en móvil es un letrero a lo
+   ancho. Se mece lo de dentro: la zona que se pulsa no se mueve. */
+.quiz-cta {
+  --poster-h: clamp(215px, 21vw, 285px);
+  --shade: rgb(0 0 0 / 0.5);
+
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+}
+.light-theme .quiz-cta {
+  --shade: rgb(60 40 20 / 0.28);
+}
+/* el contorno del foco, en la cartelera: se mueve con ella */
+.quiz-cta:focus-visible {
+  outline: none;
+}
+.quiz-cta:focus-visible .quiz-cta__board {
+  outline: 2px solid var(--accent);
+  outline-offset: 5px;
+}
+.quiz-cta__board {
+  display: block;
+  padding: 20px;
+  box-shadow:
+    inset 0 0 0 2px #e8b45c,
+    inset 0 0 0 3px rgb(0 0 0 / 0.35),
+    0 18px 40px var(--shade),
+    0 0 70px rgb(255 190 90 / 0.22);
+  transition: scale 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.quiz-cta .quiz__bulbs {
+  inset: 10px;
+}
+.quiz-cta .quiz__bulbs--wide {
+  display: none;
+}
+.quiz-cta__sign {
+  height: 42px;
+  font-size: 0.92rem;
+}
+.quiz-cta__play {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.6rem 1.15rem;
+  border-radius: 99px;
+  background: linear-gradient(#ffdf9a, #f2a93b);
+  color: #3a1d08;
+  font-family: var(--font-head);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow:
+    0 0 0 3px #4d1010,
+    0 8px 22px rgb(0 0 0 / 0.45);
+}
+.quiz-cta__play svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* Halo que late alrededor de «Jugar» */
+.quiz-cta__play::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border: 2px solid #ffd27a;
+  border-radius: inherit;
+  animation: quiz-ping 2.4s ease-out infinite;
+}
+@keyframes quiz-ping {
+  from {
+    opacity: 0.9;
+    transform: none;
+  }
+  60%,
+  to {
+    opacity: 0;
+    transform: scale(1.18, 1.5);
+  }
+}
+@media (hover: hover) {
+  .quiz-cta:is(:hover, :focus-visible) .quiz-cta__board {
+    --beat: 0.75s;
+    scale: 1.04;
+  }
+  .quiz-cta:is(:hover, :focus-visible) .quiz-cta__play svg {
+    transform: translateX(4px);
+  }
+}
+.quiz-cta:active .quiz-cta__board {
+  scale: 0.98;
+}
+
+@media (min-width: 761px) {
+  .cine-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: clamp(2rem, 5vw, 5rem);
+  }
+  .cine-hero > * {
+    grid-column: 1;
+  }
+  /* los márgenes negativos la dejan crecer sin estirar la cabecera */
+  .cine-hero .quiz-cta {
+    grid-area: 1 / 2 / 3;
+    align-self: center;
+    margin-block: -4rem -2rem;
+  }
+  .quiz-cta__board {
+    transform-origin: 50% -140px;
+    animation: quiz-sway 4.5s ease-in-out infinite alternate;
+  }
+  @keyframes quiz-sway {
+    from {
+      rotate: -1.2deg;
+    }
+    to {
+      rotate: 1.2deg;
+    }
+  }
+  /* Los cables, con su argolla */
+  .quiz-cta__board::before,
+  .quiz-cta__board::after {
+    content: '';
+    position: absolute;
+    bottom: calc(100% - 5px);
+    left: 22%;
+    width: 10px;
+    height: 260px;
+    margin-left: -5px;
+    background:
+      radial-gradient(circle at 50% calc(100% - 5px), #e8b45c 4px, transparent 4.6px),
+      linear-gradient(90deg, transparent 4px, #7d8596 4px 6px, transparent 6px);
+  }
+  .quiz-cta__board::after {
+    left: 78%;
+  }
+  .quiz-cta__play {
+    position: absolute;
+    bottom: -20px;
+    left: 50%;
+    translate: -50% 0;
+  }
+}
+@media (max-width: 760px) {
+  .quiz-cta {
+    --poster-h: 48px;
+
+    width: 100%;
+  }
+  /* aquí entra desde abajo, como lo demás */
+  .quiz-cta:not(.aos-animate) {
+    transform: translate3d(0, 100px, 0);
+  }
+  .quiz-cta__board {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px;
+  }
+  .quiz-cta .quiz__bulbs {
+    display: none;
+    inset: 9px;
+  }
+  .quiz-cta .quiz__bulbs--wide {
+    display: block;
+  }
+  .quiz-cta__poster {
+    order: -1;
+  }
+  .quiz-cta__sign {
+    flex: 1;
+    height: var(--poster-h);
+    margin: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quiz-cta__board,
+  .quiz-cta__play::after,
+  .quiz-cta .quiz__bulb::after {
+    animation: none;
+  }
 }
 
 .page-list__head {

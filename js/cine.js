@@ -9,6 +9,9 @@
    mi nota frente a la de FilmAffinity). Gira al pasar el ratón, con
    el foco de teclado y, en pantallas táctiles, al tocarla.
 
+   Desde la cabecera se abre el juego «Adivina la peli»: una carátula
+   pixelada de las conocidas, cuatro títulos y la racha de aciertos.
+
    Las carátulas son de TMDB, que deja enseñarlas con su logo y su aviso
    (al final de cine.html). Las pone en los datos
    scripts/cine-posters/posters.py; si falta alguna, en su sitio va una
@@ -448,6 +451,316 @@
     }, 150);
   });
 
+  /* ---------- juego: adivina la peli ---------- */
+
+  /* Una carátula pixelada, cuatro títulos y un solo intento. Cada acierto
+     alarga la racha y enciende una bombilla verde del marco; al fallar se
+     ponen todas rojas y la racha vuelve a cero. El récord se guarda en el
+     navegador de cada uno. */
+  const QUIZ_VOTES = 20000; /* votos en FilmAffinity: con menos, a casi nadie le suena */
+  const QUIZ_BLOCKS = 16; /* de ancho: con 8 solo hay colores y con 28 ya se lee el título */
+  const QUIZ_RECORD = 'cine:record';
+  const TEASER_POSTERS = 8; /* las que va turnando el botón de la cabecera */
+
+  function shuffle(list) {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  }
+
+  /* Pinta la carátula con esos píxeles de ancho; el CSS la estira sin
+     suavizar y quedan bloques. Se reduce a mitades para que cada bloque sea la
+     media de su zona: de un golpe, el navegador se salta casi toda la imagen. */
+  function drawPoster(canvas, img, width) {
+    let src = img;
+    let w = img.naturalWidth;
+    let h = img.naturalHeight;
+    while (w > width * 2) {
+      const half = document.createElement('canvas');
+      half.width = w = Math.ceil(w / 2);
+      half.height = h = Math.ceil(h / 2);
+      half.getContext('2d').drawImage(src, 0, 0, w, h);
+      src = half;
+    }
+    canvas.width = width;
+    canvas.height = Math.round(width * 1.5);
+    canvas.getContext('2d').drawImage(src, 0, 0, canvas.width, canvas.height);
+  }
+
+  /* Bombillas por el borde de una cartelera, en el sentido del reloj desde la
+     esquina de arriba a la izquierda */
+  function bulbRing(across, down) {
+    const ring = el('span', 'quiz__bulbs');
+    ring.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 2 * (across + down); i++) {
+      const right = i - across;
+      const bottom = right - down;
+      const left = bottom - across;
+      const [x, y] = right < 0 ? [i / across, 0]
+        : bottom < 0 ? [1, right / down]
+        : left < 0 ? [1 - bottom / across, 1]
+        : [0, 1 - left / down];
+      const bulb = el('span', 'quiz__bulb');
+      bulb.style.cssText = `--i: ${i}; left: ${x * 100}%; top: ${y * 100}%`;
+      ring.appendChild(bulb);
+    }
+    return ring;
+  }
+
+  function setupQuiz() {
+    const dialog = document.getElementById('quiz');
+    const openBtn = document.querySelector('[data-quiz-open]');
+    if (!dialog || !openBtn) return;
+    const pool = movies.filter(m => m.votes >= QUIZ_VOTES && m.poster && !(m.genres || []).includes('Serie de TV'));
+    if (!dialog.showModal || pool.length < 4) {
+      openBtn.hidden = true;
+      return;
+    }
+
+    const part = (name) => dialog.querySelector(`[data-quiz-${name}]`);
+    const frame = part('frame');
+    const sign = part('sign');
+    const screen = part('screen');
+    const poster = part('poster');
+    const options = part('options');
+    const message = part('message');
+    const next = part('next');
+
+    let bag = [];
+    let ready = {};
+    let round = null; /* { movie, img, done }: sin img, aún se descarga */
+    let streak = 0;
+    let best = readRecord();
+    let toBeat = best;
+    let revealTimer = null;
+
+    function readRecord() {
+      try {
+        return Number(localStorage.getItem(QUIZ_RECORD)) || 0;
+      } catch {
+        return 0;
+      }
+    }
+
+    function saveRecord() {
+      try {
+        localStorage.setItem(QUIZ_RECORD, String(best));
+      } catch {
+        /* sin localStorage el récord dura lo que la página */
+      }
+    }
+
+    const ring = bulbRing(6, 9);
+    const bulbs = [...ring.children];
+    frame.prepend(ring);
+
+    const buttons = Array.from({ length: 4 }, () => {
+      const btn = el('button', 'quiz__option');
+      btn.type = 'button';
+      btn.addEventListener('click', () => answer(btn));
+      return btn;
+    });
+    options.append(...buttons);
+
+    function showScore() {
+      part('streak').textContent = String(streak);
+      part('best').textContent = String(best);
+      bulbs.forEach((bulb, i) => bulb.classList.toggle('is-on', i < streak));
+    }
+
+    /* El título que no cabe en el letrero va en letra pequeña */
+    function setSign(text) {
+      sign.textContent = text;
+      sign.classList.remove('is-long');
+      sign.classList.toggle('is-long', sign.scrollHeight > sign.clientHeight);
+    }
+    /* al girar el móvil cambia de tamaño */
+    new ResizeObserver(() => setSign(sign.textContent)).observe(sign);
+
+    /* La que toca es la de arriba de la bolsa: no se repite ninguna hasta que
+       han salido todas */
+    function upcoming() {
+      if (!bag.length) bag = shuffle([...pool]);
+      return bag[bag.length - 1];
+    }
+
+    async function loadPoster(movie, size) {
+      const img = new Image();
+      img.src = movie.poster.replace('/t/p/w342/', `/t/p/${size}/`);
+      try {
+        await img.decode();
+        return img;
+      } catch {
+        return null; /* sin conexión o TMDB no la tiene */
+      }
+    }
+
+    /* Va descargando la que toca antes de que haga falta */
+    function prepare() {
+      const movie = upcoming();
+      if (ready.movie !== movie) ready = { movie, img: loadPoster(movie, 'w342') };
+      return ready;
+    }
+
+    const pending = () => Boolean(round && !round.done);
+
+    /* El título bueno y tres que despistan: de su época y con algún género en
+       común. Si no hay bastantes (las de los setenta), completan las demás. */
+    function titlesFor(movie) {
+      const alike = (m) => Number(Math.abs(m.year - movie.year) <= 8 && m.genres.some(g => movie.genres.includes(g)));
+      const titles = new Set([movie.title]);
+      shuffle([...pool]).sort((a, b) => alike(b) - alike(a)).some(m => titles.add(m.title).size === 4);
+      return shuffle([...titles]);
+    }
+
+    async function deal() {
+      round = null;
+      clearTimeout(revealTimer);
+      frame.classList.remove('is-hit', 'is-miss');
+      screen.querySelector('.rate-disc')?.remove();
+      setSign('¿Qué peli es?');
+      message.textContent = '';
+      next.classList.remove('is-shown');
+      poster.width = 0;
+      buttons.forEach(btn => {
+        btn.textContent = '…';
+        btn.disabled = true;
+        btn.classList.remove('is-right', 'is-wrong');
+      });
+      options.focus({ preventScroll: true });
+
+      /* si una carátula no carga, prueba con la siguiente */
+      for (let tries = 0; tries < 4 && !round?.img; tries++) {
+        const { movie, img } = prepare();
+        ready = {};
+        bag.pop();
+        round = { movie };
+        round.img = await img;
+      }
+      if (!round.img) {
+        round = null;
+        setSign('Sin señal');
+        message.textContent = 'No se han podido cargar las carátulas.';
+        next.textContent = 'Reintentar';
+        next.classList.add('is-shown');
+        return;
+      }
+      drawPoster(poster, round.img, QUIZ_BLOCKS);
+      poster.classList.remove('is-sharp');
+      poster.setAttribute('aria-label', 'Carátula pixelada');
+      titlesFor(round.movie).forEach((title, i) => {
+        buttons[i].textContent = title;
+        buttons[i].disabled = false;
+      });
+      next.textContent = 'Siguiente';
+      prepare();
+    }
+
+    /* Se aclara a ojos vista, cada vez con más bloques */
+    function reveal(img) {
+      const steps = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? [] : [24, 36, 54, 82, 124];
+      (function step() {
+        const width = steps.shift();
+        drawPoster(poster, img, width || img.naturalWidth);
+        poster.classList.toggle('is-sharp', !width);
+        if (width) revealTimer = setTimeout(step, 70);
+      })();
+    }
+
+    function answer(btn) {
+      const { movie, img } = round;
+      round.done = true;
+      const hit = btn.textContent === movie.title;
+      const lost = streak;
+      streak = hit ? streak + 1 : 0;
+      /* «¡Récord!» solo al batir el de antes, no en cada acierto que venga después */
+      const record = toBeat > 0 && streak === toBeat + 1;
+      if (streak > best) {
+        best = streak;
+        saveRecord();
+      }
+      if (!hit) toBeat = best;
+
+      buttons.forEach(b => {
+        b.disabled = true;
+        b.classList.toggle('is-right', b.textContent === movie.title);
+      });
+      btn.classList.toggle('is-wrong', !hit);
+      frame.classList.add(hit ? 'is-hit' : 'is-miss');
+      showScore();
+
+      reveal(img);
+      setSign(movie.title);
+      poster.setAttribute('aria-label', `Carátula de ${movie.title}`);
+      const disc = rateDisc('quiz__rate', movie.rating);
+      disc.title = `Mi nota: ${movie.rating}`;
+      screen.appendChild(disc);
+
+      if (hit) message.textContent = (record ? '¡Récord!' : '¡Acierto!') + (streak > 1 ? ` Llevas ${streak} seguidas.` : '');
+      else {
+        /* cuál era ya lo dicen el letrero y la opción en verde */
+        message.textContent = 'No era esa.' + (lost > 1 ? ` Adiós a la racha de ${lost}.` : '');
+        message.appendChild(el('span', 'visually-hidden', ` Era ${movie.title}.`));
+      }
+      next.classList.add('is-shown');
+      next.focus({ preventScroll: true });
+    }
+
+    /* El botón de la cabecera enseña la que toca, y por esa se empieza. Cada
+       pocos segundos se deshace en bloques y pasa a otra; se queda quieta con
+       el ratón encima, si no se ve o si hay una ronda a medias. */
+    async function tease() {
+      const canvas = openBtn.querySelector('canvas');
+      const hero = openBtn.closest('section');
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const steps = still ? [QUIZ_BLOCKS] : [4, 6, 9, 12, QUIZ_BLOCKS];
+      const wait = (ms) => new Promise(done => setTimeout(done, ms));
+      const due = () => (pending() ? round.movie : upcoming());
+      const quiet = () => still || pending() || document.hidden || hero.classList.contains('is-offscreen')
+        || openBtn.matches(':hover, :focus-visible');
+
+      for (;;) {
+        const movie = due();
+        const img = await loadPoster(movie, 'w92');
+        for (const width of img ? steps : []) {
+          drawPoster(canvas, img, width);
+          await wait(80);
+        }
+        do await wait(2600);
+        while (dialog.open || (quiet() && movie === due()));
+        for (const width of img && !still ? [12, 9, 6, 4] : []) {
+          drawPoster(canvas, img, width);
+          await wait(80);
+        }
+        /* la que se ha visto vuelve a la bolsa, unas pocas más abajo */
+        if (movie === due() && !quiet()) bag.splice(1 - TEASER_POSTERS, 0, bag.pop());
+      }
+    }
+
+    const board = openBtn.querySelector('[data-quiz-board]');
+    const wideRing = bulbRing(16, 4);
+    wideRing.classList.add('quiz__bulbs--wide');
+    board.prepend(bulbRing(6, 9), wideRing);
+
+    next.addEventListener('click', deal);
+    openBtn.addEventListener('pointerenter', prepare);
+    openBtn.addEventListener('click', () => {
+      dialog.showModal();
+      options.focus({ preventScroll: true });
+      /* si se cerró a medias, la partida sigue donde estaba */
+      if (!pending()) deal();
+    });
+    dialog.addEventListener('click', e => {
+      if (e.target === dialog || e.target.closest('[data-quiz-close]')) dialog.close();
+    });
+
+    showScore();
+    openBtn.disabled = false;
+    tease();
+  }
+
   /* ---------- carga ---------- */
 
   fetch('data/ratings.json')
@@ -467,6 +780,7 @@
         setupFilters();
         apply();
       }
+      setupQuiz();
     })
     .catch(err => {
       console.error('Error cargando películas:', err);

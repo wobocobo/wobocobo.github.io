@@ -125,7 +125,7 @@
          visto, que rellena cine.js -->
     <section id="profile" class="page-hero">
       <div class="page-hero__mosaic page-hero__mosaic--posters" data-mosaic aria-hidden="true"></div>
-      <div class="boxed page-hero__inner">
+      <div class="boxed page-hero__inner cine-hero">
         <div class="section-head page-hero__head" data-aos="fade-up">
           <span class="section-label">Curiosidades · Cine</span>
           <h1 class="section-title">Soy cinéfilo</h1>
@@ -150,6 +150,18 @@
             </svg>
           </a>
         </div>
+
+        <!-- Abre el juego: una cartelera colgada a la derecha (en móvil, un
+             letrero a lo ancho) con la carátula pixelada que toca adivinar -->
+        <button class="quiz-cta" type="button" data-quiz-open disabled data-aos="fade-down" data-aos-delay="200">
+          <span class="quiz-cta__board" data-quiz-board>
+            <span class="quiz-cta__sign">Adivina la peli</span>
+            <canvas class="quiz-cta__poster" aria-hidden="true"></canvas>
+            <span class="quiz-cta__play">Jugar
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" /></svg>
+            </span>
+          </span>
+        </button>
       </div>
     </section>
 
@@ -222,6 +234,38 @@
     </section>
 
   </main>
+
+  <!-- Juego «Adivina la peli»: lo abre el botón de la cabecera y lo lleva
+       cine.js (carátula pixelada, cuatro títulos y un solo intento) -->
+  <dialog class="quiz" id="quiz" aria-labelledby="quizTitle">
+    <div class="quiz__inner">
+      <div class="quiz__head">
+        <h2 class="quiz__title" id="quizTitle">Adivina la peli</h2>
+        <p class="quiz__score"><span>Racha <b data-quiz-streak>0</b></span><span>Récord <b data-quiz-best>0</b></span></p>
+        <button class="quiz__close" type="button" aria-label="Cerrar el juego" data-quiz-close>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+      </div>
+
+      <!-- Marco luminoso: las bombillas del borde las pone cine.js -->
+      <div class="quiz__stage">
+        <div class="quiz__frame" data-quiz-frame>
+          <p class="quiz__sign" data-quiz-sign></p>
+          <div class="quiz__screen" data-quiz-screen>
+            <canvas class="quiz__poster" role="img" data-quiz-poster></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="quiz__play">
+        <div class="quiz__options" role="group" aria-label="¿Qué peli es?" tabindex="-1" data-quiz-options></div>
+        <div class="quiz__result">
+          <p class="quiz__message" role="status" data-quiz-message></p>
+          <button class="btn btn--primary btn--sm" type="button" data-quiz-next>Siguiente</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
 
   <footer class="footer">
     <div class="boxed">
